@@ -1779,6 +1779,7 @@ export function ComparisonTable({ filterStatus = "全部状态" }: ComparisonTab
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0); // 总记录数
+  const [pageSize, setPageSize] = useState(10); // 每页数据量，默认10条
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   
@@ -1846,8 +1847,8 @@ export function ComparisonTable({ filterStatus = "全部状态" }: ComparisonTab
     }
   };
 
-  // 加载历史记录（支持搜索关键词）
-  const loadHistoryRecords = async (page: number = 1, keyword?: string) => {
+  // 加载历史记录（支持搜索关键词和自定义每页数据量）
+  const loadHistoryRecords = async (page: number = 1, keyword?: string, customPageSize?: number) => {
     setIsLoadingHistory(true);
     try {
       const username = getCurrentUsername();
@@ -1856,11 +1857,13 @@ export function ComparisonTable({ filterStatus = "全部状态" }: ComparisonTab
         return;
       }
       
-      // 构建查询参数，确保 pageSize 始终为 10
-      const pageSize = "10";
+      // 使用传入的 pageSize 或 state 中的 pageSize
+      const currentPageSize = customPageSize ?? pageSize;
+      
+      // 构建查询参数，使用动态 pageSize
       const params = new URLSearchParams({
         page: page.toString(),
-        pageSize: pageSize, // 每页10条，确保分页加载
+        pageSize: currentPageSize.toString(), // 使用动态每页数据量
         username: username,
       });
       
@@ -4017,39 +4020,70 @@ export function ComparisonTable({ filterStatus = "全部状态" }: ComparisonTab
       {/* 分页控件（仅历史记录显示时，放在表格下方右对齐） */}
       {showHistory && (
         <div className="border-t border-slate-200 bg-white px-4 py-4">
-          <div className="flex items-center justify-end gap-4">
-            <button
-              onClick={() => {
-                if (currentPage > 1) {
-                  loadHistoryRecords(currentPage - 1, isSearching ? searchKeyword : undefined);
-                }
-              }}
-              disabled={currentPage <= 1 || isLoadingHistory}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              上一页
-            </button>
-            <span className="px-4 py-2 text-sm text-slate-600">
-              第 {currentPage} 页 / 共 {totalPages} 页
-            </span>
-            <button
-              onClick={() => {
-                if (currentPage < totalPages) {
-                  loadHistoryRecords(currentPage + 1, isSearching ? searchKeyword : undefined);
-                }
-              }}
-              disabled={currentPage >= totalPages || isLoadingHistory}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              下一页
-            </button>
+          <div className="flex items-center justify-between">
+            {/* 每页数据量选择器 */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-slate-600">每页显示：</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  const newPageSize = parseInt(e.target.value);
+                  setPageSize(newPageSize);
+                  setCurrentPage(1); // 重置到第一页
+                  // 使用新的 pageSize 值加载数据
+                  loadHistoryRecords(1, isSearching ? searchKeyword : undefined, newPageSize);
+                }}
+                disabled={isLoadingHistory}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="10">10条</option>
+                <option value="20">20条</option>
+                <option value="50">50条</option>
+                <option value="100">100条</option>
+                <option value="200">200条</option>
+              </select>
+            </div>
+            {/* 分页按钮 */}
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => {
+                  if (currentPage > 1) {
+                    loadHistoryRecords(currentPage - 1, isSearching ? searchKeyword : undefined);
+                  }
+                }}
+                disabled={currentPage <= 1 || isLoadingHistory}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                上一页
+              </button>
+              <span className="px-4 py-2 text-sm text-slate-600">
+                第 {currentPage} 页 / 共 {totalPages} 页
+              </span>
+              <button
+                onClick={() => {
+                  if (currentPage < totalPages) {
+                    loadHistoryRecords(currentPage + 1, isSearching ? searchKeyword : undefined);
+                  }
+                }}
+                disabled={currentPage >= totalPages || isLoadingHistory}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                下一页
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 flex items-center justify-between">
         <span>提示：只有"新年度+旧年度"齐全才可"单独比对 / 一键比对"。</span>
-        <span>共 {showHistory ? totalRecords : sortedComparisons.length} {showHistory ? '条记录' : '家分公司'}</span>
+        <div className="flex items-center gap-2">
+          {showHistory ? (
+            <span>共 {totalRecords} 条记录，当前页 {historyRecords.length} 条（每页{pageSize}条）</span>
+          ) : (
+            <span>共 {sortedComparisons.length} 家分公司</span>
+          )}
+        </div>
       </div>
     </section>
 

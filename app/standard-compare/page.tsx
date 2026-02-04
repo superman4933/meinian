@@ -93,6 +93,8 @@ export default function StandardComparePage() {
     const [showHistory, setShowHistory] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [pageSize, setPageSize] = useState(10); // 每页数据量，默认10条
     const [historyFiles, setHistoryFiles] = useState<FileInfo[]>([]);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
     const [filterStatus, setFilterStatus] = useState("全部状态");
@@ -188,8 +190,8 @@ export default function StandardComparePage() {
         checkAutoLogin();
     }, []);
 
-    // 加载历史记录
-    const loadHistoryRecords = async (page: number = 1) => {
+    // 加载历史记录（支持自定义每页数据量）
+    const loadHistoryRecords = async (page: number = 1, customPageSize?: number) => {
         setIsLoadingHistory(true);
         try {
             const username = getCurrentUsername();
@@ -197,9 +199,11 @@ export default function StandardComparePage() {
                 showToast("请先登录", "error");
                 return;
             }
+            // 使用传入的 pageSize 或 state 中的 pageSize
+            const currentPageSize = customPageSize ?? pageSize;
             const params = new URLSearchParams({
                 page: page.toString(),
-                pageSize: "10", // 每页10条，与首页一致
+                pageSize: currentPageSize.toString(), // 使用动态每页数据量
                 username,
             });
             if (filterStatus === "已审核") {
@@ -253,6 +257,7 @@ export default function StandardComparePage() {
 
                 setHistoryFiles(historyFilesData);
                 setTotalPages(data.pagination?.totalPages || 1);
+                setTotalRecords(data.pagination?.total || 0);
                 setCurrentPage(page);
             }
         } catch (error) {
@@ -2561,35 +2566,68 @@ export default function StandardComparePage() {
                             </table>
                         </div>
                     {/* 分页控件（仅历史记录显示） */}
-                    {showHistory && totalPages > 1 && (
-                        <div className="flex items-center justify-between px-4 py-4 border-t border-slate-200">
-                            <div className="text-sm text-slate-600">
-                                第 {currentPage} / {totalPages} 页
+                    {showHistory && (
+                        <div className="border-t border-slate-200 bg-white px-4 py-4">
+                            <div className="flex items-center justify-between">
+                                {/* 每页数据量选择器 */}
+                                <div className="flex items-center gap-2">
+                                    <span className="text-sm text-slate-600">每页显示：</span>
+                                    <select
+                                        value={pageSize}
+                                        onChange={(e) => {
+                                            const newPageSize = parseInt(e.target.value);
+                                            setPageSize(newPageSize);
+                                            setCurrentPage(1); // 重置到第一页
+                                            // 使用新的 pageSize 值加载数据
+                                            loadHistoryRecords(1, newPageSize);
+                                        }}
+                                        disabled={isLoadingHistory}
+                                        className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    >
+                                        <option value="10">10条</option>
+                                        <option value="20">20条</option>
+                                        <option value="50">50条</option>
+                                        <option value="100">100条</option>
+                                        <option value="200">200条</option>
+                                    </select>
+                                </div>
+                                {/* 分页按钮 */}
+                                {totalPages > 1 && (
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => {
+                                                if (currentPage > 1) {
+                                                    loadHistoryRecords(currentPage - 1);
+                                                }
+                                            }}
+                                            disabled={currentPage === 1 || isLoadingHistory}
+                                            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            上一页
+                                        </button>
+                                        <span className="text-sm text-slate-600 px-2">
+                                            第 {currentPage} / {totalPages} 页
+                                        </span>
+                                        <button
+                                            onClick={() => {
+                                                if (currentPage < totalPages) {
+                                                    loadHistoryRecords(currentPage + 1);
+                                                }
+                                            }}
+                                            disabled={currentPage === totalPages || isLoadingHistory}
+                                            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            下一页
+                                        </button>
+                                    </div>
+                                )}
                             </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => {
-                                        if (currentPage > 1) {
-                                            loadHistoryRecords(currentPage - 1);
-                                        }
-                                    }}
-                                    disabled={currentPage === 1 || isLoadingHistory}
-                                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    上一页
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        if (currentPage < totalPages) {
-                                            loadHistoryRecords(currentPage + 1);
-                                        }
-                                    }}
-                                    disabled={currentPage === totalPages || isLoadingHistory}
-                                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    下一页
-                                </button>
-                            </div>
+                        </div>
+                    )}
+                    {/* 底部说明（仅历史记录显示） */}
+                    {showHistory && (
+                        <div className="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 flex items-center justify-end">
+                            <span>共 {totalRecords} 条记录，当前页 {historyFiles.length} 条（每页{pageSize}条）</span>
                         </div>
                     )}
                 </div>

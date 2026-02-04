@@ -371,7 +371,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const _id = searchParams.get("id");
     const page = parseInt(searchParams.get("page") || "1");
-    const pageSize = parseInt(searchParams.get("pageSize") || "100");
+    const pageSize = parseInt(searchParams.get("pageSize") || "10"); // 默认每页10条，与前端保持一致
     const isVerifiedFilter = searchParams.get("isVerified"); // 筛选参数
 
     const db = getDatabase();
