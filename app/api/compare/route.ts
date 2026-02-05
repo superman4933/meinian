@@ -311,7 +311,11 @@ async function callCozeWorkflow(
       } else {
         console.warn(`⚠️ JSON修复失败 (第 ${attempt}/${MAX_RETRIES} 次):`, {
           error: repairResult.error,
-          extractedContentPreview: extractedContent.substring(0, 200),
+          extractedContentPreview: typeof extractedContent === 'string' 
+            ? extractedContent.substring(0, 200) 
+            : extractedContent !== undefined && extractedContent !== null
+            ? JSON.stringify(extractedContent).substring(0, 200)
+            : 'undefined',
         });
       }
     }
@@ -327,11 +331,15 @@ async function callCozeWorkflow(
           dataType: typeof data.data,
           dataPreview: typeof data.data === 'string' 
             ? data.data.substring(0, 200) 
-            : JSON.stringify(data.data).substring(0, 200),
+            : data.data !== undefined && data.data !== null
+            ? JSON.stringify(data.data).substring(0, 200)
+            : 'undefined',
           extractedContentType: typeof extractedContent,
           extractedContentPreview: typeof extractedContent === 'string'
             ? extractedContent.substring(0, 200)
-            : JSON.stringify(extractedContent).substring(0, 200),
+            : extractedContent !== undefined && extractedContent !== null
+            ? JSON.stringify(extractedContent).substring(0, 200)
+            : 'undefined',
         });
         await delay(RETRY_DELAY);
         continue;
