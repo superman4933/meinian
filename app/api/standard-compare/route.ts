@@ -262,7 +262,9 @@ async function callCozeWorkflow(
       dataType: typeof data.data,
       extractedContentType: typeof extractedContent,
       isArray: Array.isArray(extractedContent),
-      extractedContentPreview: JSON.stringify(extractedContent, null, 2).substring(0, 500) + "...",
+      extractedContentPreview: extractedContent !== undefined && extractedContent !== null
+        ? JSON.stringify(extractedContent, null, 2).substring(0, 500) + "..."
+        : 'undefined',
     });
 
     // 如果格式无效，尝试修复JSON
@@ -308,7 +310,11 @@ async function callCozeWorkflow(
       } else {
         console.warn(`⚠️ JSON修复失败 (第 ${attempt}/${MAX_RETRIES} 次):`, {
           error: repairResult.error,
-          extractedContentPreview: extractedContent.substring(0, 200),
+          extractedContentPreview: typeof extractedContent === 'string' 
+            ? extractedContent.substring(0, 200) 
+            : extractedContent !== undefined && extractedContent !== null
+            ? JSON.stringify(extractedContent).substring(0, 200)
+            : 'undefined',
         });
       }
     }
