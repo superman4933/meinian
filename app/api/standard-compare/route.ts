@@ -7,7 +7,7 @@ import { Agent, setGlobalDispatcher } from "undici";
 // 路由配置
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 600; // 10分钟（600秒），Vercel Pro 最大支持 300 秒，自托管可以更长
+export const maxDuration = 300; // Vercel Hobby/Pro 最大支持 300 秒，自托管可以更长
 // 腾讯云开发环境ID
 const ENV_ID = process.env.TCB_ENV_ID || "pet-8g5ohyrp269f409e-9bua741dcc7";
 const COLLECTION_NAME = "standard_compare_records";
